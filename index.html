@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>百万伙伴2026地图分布可视化系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1a6fc4;
+            --secondary-color: #2c3e50;
+            --success-color: #2ecc71;
+            --info-color: #3498db;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .container-fluid {
+            padding: 20px;
+            max-width: 1600px;
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: none;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: bold;
+        }
+        
+        #map {
+            width: 100%;
+            height: 600px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success-color) 0%, #27ae60 100%);
+            border: none;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger-color) 0%, #c0392b 100%);
+            border: none;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .renewed {
+            background-color: var(--info-color);
+        }
+        
+        .signed {
+            background-color: var(--success-color);
+        }
+        
+        .unsigned {
+            background-color: var(--dark-color);
+        }
+        
+        .tooltip-content {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .tooltip-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        
+        .tooltip-section {
+            margin-bottom: 8px;
+        }
+        
+        .tooltip-label {
+            font-weight: bold;
+            color: #555;
+        }
+        
+        .instructions {
+            background-color: #fff8e1;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .feature-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        
+        .feature-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .feature-list i {
+            color: var(--success-color);
+            margin-right: 10px;
+        }
+        
+        footer {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, var(--dark-color) 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-top: 40px;
+        }
+        
+        .stat-box {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        @media (max-width: 992px) {
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-map-marked-alt"></i> 百万伙伴2026地图分布系统
+            </a>
+            <span class="navbar-text ms-auto">V2.0 - 最后更新: 2025年8月21日</span>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-map"></i> 伙伴分布地图</span>
+                        <div class="btn-group">
+                            <button class="btn btn-sm btn-outline-light" onclick="zoomIn()">
+                                <i class="fas fa-search-plus"></i> 放大
+                            </button>
+                            <button class="btn btn-sm btn-outline-light" onclick="zoomOut()">
+                                <i class="fas fa-search-minus"></i> 缩小
+                            </button>
+                            <button class="btn btn-sm btn-outline-light" onclick="resetZoom()">
+                                <i class="fas fa-sync"></i> 重置
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="map"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-edit"></i> 伙伴信息编辑器
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">伙伴名称</label>
+                            <input type="text" class="form-control" id="partnerName">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">城市</label>
+                            <select class="form-select" id="partnerCity">
+                                <option value="北京">北京</option>
+                                <option value="上海">上海</option>
+                                <option value="广州">广州</option>
+                                <option value="深圳">深圳</option>
+                                <option value="杭州">杭州</option>
+                                <option value="南京">南京</option>
+                                <option value="成都">成都</option>
+                                <option value="青岛">青岛</option>
+                                <option value="苏州">苏州</option>
+                                <option value="长沙">长沙</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">签约状态</label>
+                            <select class="form-select" id="partnerStatus">
+                                <option value="复购">复购</option>
+                                <option value="签单">签单</option>
+                                <option value="未签单">未签单</option>
+                                <option value="复购-黄金场景">复购-黄金场景</option>
+                                <option value="签单-黄金场景">签单-黄金场景</option>
+                                <option value="未签单-黄金场景">未签单-黄金场景</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">伙伴经理</label>
+                            <select class="form-select" id="partnerManager">
+                                <option value="李雄威">李雄威</option>
+                                <option value="杨吉超">杨吉超</option>
+                                <option value="王令飞">王令飞</option>
+                                <option value="曹烈">曹烈</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">联合方案</label>
+                            <textarea class="form-control" id="partnerSolution" rows="2"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">团队及推广</label>
+                            <textarea class="form-control" id="partnerPromotion" rows="2"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">M3+商机</label>
+                            <textarea class="form-control" id="partnerOpportunity" rows="2"></textarea>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">拜访目标、进展</label>
+                            <textarea class="form-control" id="partnerVisit" rows="2"></textarea>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button class="btn btn-success me-md-2" onclick="addPartner()">
+                                <i class="fas fa-plus"></i> 新增
+                            </button>
+                            <button class="btn btn-primary me-md-2" onclick="updatePartner()">
+                                <i class="fas fa-sync"></i> 更新
+                            </button>
+                            <button class="btn btn-danger" onclick="deletePartner()">
+                                <i class="fas fa-trash"></i> 删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-info-circle"></i> 图例说明
+                    </div>
+                    <div class="card-body">
+                        <div class="legend-item">
+                            <div class="legend-color renewed"></div>
+                            <span>复购伙伴</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color signed"></div>
+                            <span>签单伙伴</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color unsigned"></div>
+                            <span>未签单伙伴</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar"></i> 统计信息
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <div class="stat-box">
+                                    <div class="stat-number" id="total-partners">14</div>
+                                    <div class="stat-label">伙伴总数</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="stat-box">
+                                    <div class="stat-number" id="renewed-count">6</div>
+                                    <div class="stat-label">复购伙伴</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="stat-box">
+                                    <div class="stat-number" id="signed-count">5</div>
+                                    <div class="stat-label">签单伙伴</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="stat-box">
+                                    <div class="stat-number" id="unsigned-count">3</div>
+                                    <div class="stat-label">未签单伙伴</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="instructions">
+                    <h4><i class="fas fa-rocket"></i> 部署到线上服务器指南</h4>
+                    <p>要将此系统部署到线上服务器，请选择以下任一方法：</p>
+                    <ol>
+                        <li><strong>GitHub Pages</strong> - 免费且简单
+                            <ul>
+                                <li>创建GitHub账户（如果还没有）</li>
+                                <li>创建新代码库，上传此HTML文件</li>
+                                <li>在代码库设置中启用GitHub Pages</li>
+                                <li>通过提供的URL访问您的应用</li>
+                            </ul>
+                        </li>
+                        <li><strong>Netlify</strong> - 免费且支持持续部署
+                            <ul>
+                                <li>注册Netlify账户</li>
+                                <li>拖放此HTML文件到Netlify部署区域</li>
+                                <li>获得一个永久的URL链接</li>
+                            </ul>
+                        </li>
+                        <li><strong>Vercel</strong> - 免费且高性能
+                            <ul>
+                                <li>注册Vercel账户</li>
+                                <li>导入您的GitHub代码库或直接上传文件</li>
+                                <li>自动部署并获得URL</li>
+                            </ul>
+                        </li>
+                    </ol>
+                    <p class="mb-0">注意：以上服务都提供免费套餐，适合中小型应用。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-5">
+        <p>© 2025 百万伙伴分布系统 | 数据最后更新: 2025年8月21日</p>
+        <p class="mb-0">系统版本: V2.0 | 技术支持: info@example.com</p>
+    </footer>
+
+    <script>
+        // 初始化ECharts实例
+        var mapChart = echarts.init(document.getElementById('map'));
+        
+        // 伙伴数据
+        var partnersData = [
+            {
+                name: "特致珈",
+                city: "北京",
+                status: "复购",
+                manager: "李雄威",
+                solution: "数字消防ISV 黄金场景对接进展：",
+                promotion: "全公司推广，有预算的客户必推大模型。国家救援学院、中核系推进标准立项",
+                opportunity: "国企：京能集团/养老院、重庆SW大院学校：消防救援学院、应急/物流职业学院交通：湖南长邵高速隧道",
+                visit: ""
+            },
+            {
+                name: "江苏坤之泰",
+                city: "南京",
+                status: "复购",
+                manager: "杨吉超",
+                solution: "江苏SI，具备方案集成对接能力",
+                promotion: "专职2销售+1售前，全部客户推广目标1台/季度/1台",
+                opportunity: "企业：新华半导体、华天集团文教卫苏州xx医院/淮安xx学校",
+                visit: ""
+            },
+            {
+                name: "广东零壹",
+                city: "深圳",
+                status: "复购-黄金场景",
+                manager: "李雄威",
+                solution: "园区/社区ISV，应用平台已对接",
+                promotion: "专职1销售+售前自有品牌面向自有200+集成商推广",
+                opportunity: "企业：中车/国铁社区：有自营2万+社区平台万物云（有利支撑）及海关等其他客户",
+                visit: ""
+            },
+            {
+                name: "图灵新讯美",
+                city: "成都",
+                status: "复购",
+                manager: "王令飞",
+                solution: "园区/金融ISV，应用平台已对接",
+                promotion: "专职销售+售前自有品牌推广",
+                opportunity: "五粮液，运营商（联通）交通：民航学院、成都交投、国航货运",
+                visit: ""
+            },
+            {
+                name: "山东诺金",
+                city: "青岛",
+                status: "复购-黄金场景",
+                manager: "李雄威",
+                solution: "巡检/工地ISV，应用平台已对接",
+                promotion: "专职1销售+1售前当地协会会议推广",
+                opportunity: "工地：青岛/深圳/济南地铁、中电投、中建八局、政企：崂山/市南区、歌尔",
+                visit: ""
+            },
+            {
+                name: "成都康特",
+                city: "成都",
+                status: "签单",
+                manager: "李雄威",
+                solution: "园区/应急服务ISV，应用平台已对接",
+                promotion: "专职1销售+售前广电最大展会推广",
+                opportunity: "广电应急：四川、贵州、广东、山东四川当地企业园区项目",
+                visit: ""
+            },
+            {
+                name: "杭州魔点",
+                city: "杭州",
+                status: "签单",
+                manager: "王令飞",
+                solution: "园区ISV，应用平台已对接",
+                promotion: "专职销售，全公司客户/浙能北京能源展厅推广",
+                opportunity: "政企：浙能集团、北京人民日报自营通行方案的校园客户",
+                visit: ""
+            },
+            {
+                name: "苏州罗盘",
+                city: "苏州",
+                status: "签单",
+                manager: "李雄威",
+                solution: "园区ISV，应用平台已对接",
+                promotion: "专职销售+售前邀客户公司展厅体验",
+                opportunity: "政企：苏州中心、交通、苏州园区客户校园：以租代建",
+                visit: ""
+            },
+            {
+                name: "广州睿善",
+                city: "广州",
+                status: "签单",
+                manager: "李雄威",
+                solution: "校园ISV(K12/高职)，应用平台已对接",
+                promotion: "全公司学习实际项目直接测试",
+                opportunity: "K12教育：番禺区(POC客户已认可/全区推广)高职和海外圈内伙伴",
+                visit: ""
+            },
+            {
+                name: "北京中科医信",
+                city: "北京",
+                status: "未签单-黄金场景",
+                manager: "曹烈",
+                solution: "医院ISV，应用平台已对接",
+                promotion: "积极培训现有项目直接切换",
+                opportunity: "医院：北大系、医学科学院系等三甲医院",
+                visit: ""
+            },
+            {
+                name: "上海天跃",
+                city: "上海",
+                status: "签单-黄金场景",
+                manager: "杨吉超",
+                solution: "金融/园区ISV，应用平台已对接",
+                promotion: "专项联合产品打造自有品牌推广",
+                opportunity: "银行：兴业、民生、湖南等股份制及城商行企业：拼多多等互联网企业物流场站",
+                visit: ""
+            },
+            {
+                name: "湖南华天大任",
+                city: "长沙",
+                status: "未签单-黄金场景",
+                manager: "李雄威",
+                solution: "湖南SI，有集成方案能力",
+                promotion: "专职销售+售前公司所有客户推广",
+                opportunity: "司法：湖南监狱管理局、戒毒、矫正管理局烟草/电力：湖南中烟、五凌电力",
+                visit: ""
+            },
+            {
+                name: "东华软件",
+                city: "青岛",
+                status: "未签单",
+                manager: "曹烈",
+                solution: "智慧城市/园区/医疗ISV，应用平台已对接",
+                promotion: "专项联合产品打造公司所有客户推广",
+                opportunity: "智慧城市：全国多城项目总集医疗/教育：专业ISV和解决方案，全国底医院、学校项目总集",
+                visit: ""
+            },
+            {
+                name: "北京中盛益华",
+                city: "北京",
+                status: "未签单",
+                manager: "曹烈",
+                solution: "园区ISV，应用平台已对接",
+                promotion: "公司产研学习积极产品型公司，样机投入谨慎",
+                opportunity: "南水北调、北京文旅景区全国4个省子公司及港澳代理",
+                visit: ""
+            }
+        ];
+
+        // 城市坐标映射
+        var cityCoords = {
+            "北京": [116.46, 39.92],
+            "南京": [118.78, 32.04],
+            "深圳": [114.07, 22.62],
+            "成都": [104.06, 30.67],
+            "青岛": [120.33, 36.07],
+            "杭州": [120.19, 30.26],
+            "苏州": [120.62, 31.32],
+            "广州": [113.23, 23.16],
+            "上海": [121.48, 31.22],
+            "长沙": [113, 28.21]
+        };
+
+        // 状态颜色映射
+        var statusColors = {
+            "复购": "#3498db",
+            "签单": "#2ecc71",
+            "未签单": "#2c3e50",
+            "复购-黄金场景": "#3498db",
+            "签单-黄金场景": "#2ecc71",
+            "未签单-黄金场景": "#2c3e50"
+        };
+
+        // 当前选中的伙伴索引
+        var selectedIndex = -1;
+
+        // 初始化地图
+        function initMap() {
+            // 配置项
+            var option = {
+                backgroundColor: '#fff',
+                title: {
+                    text: '百万伙伴全国分布图',
+                    subtext: '数据来源: 百万伙伴2026地图分布V2.0',
+                    left: 'center',
+                    textStyle: {
+                        color: '#333'
+                    }
+                },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.componentType === 'series') {
+                            var partner = partnersData[params.dataIndex];
+                            return `
+                                <div class="tooltip-content">
+                                    <div class="tooltip-title">${partner.name}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">城市:</span> ${partner.city}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">状态:</span> ${partner.status}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">伙伴经理:</span> ${partner.manager}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">联合方案:</span> ${partner.solution}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">团队及推广:</span> ${partner.promotion}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">M3+商机:</span> ${partner.opportunity}</div>
+                                    <div class="tooltip-section"><span class="tooltip-label">拜访目标进展:</span> ${partner.visit || '暂无数据'}</div>
+                                </div>
+                            `;
+                        }
+                        return params.name;
+                    }
+                },
+                visualMap: {
+                    show: false,
+                    min: 0,
+                    max: 100,
+                    left: 'left',
+                    top: 'bottom',
+                    text: ['高', '低'],
+                    seriesIndex: [0],
+                    inRange: {
+                        color: ['#e0f3ff', '#006edd']
+                    },
+                    calculable: true
+                },
+                geo: {
+                    map: 'china',
+                    roam: true,
+                    label: {
+                        emphasis: {
+                            show: false
+                        }
+                    },
+                    itemStyle: {
+                        normal: {
+                            areaColor: '#f7f8fa',
+                            borderColor: '#ccc'
+                        },
+                        emphasis: {
+                            areaColor: '#e9eef5'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '伙伴分布',
+                        type: 'scatter',
+                        coordinateSystem: 'geo',
+                        data: [],
+                        symbolSize: 15,
+                        label: {
+                            normal: {
+                                show: true,
+                                formatter: function(params) {
+                                    return params.data.name;
+                                },
+                                position: 'right',
+                                fontSize: 12,
+                                color: '#333'
+                            },
+                            emphasis: {
+                                show: true
+                            }
+                        },
+                        itemStyle: {
+                            normal: {
+                                color: function(params) {
+                                    return statusColors[partnersData[params.dataIndex].status];
+                                }
+                            }
+                        }
+                    }
+                ]
+            };
+
+            // 转换数据格式
+            var seriesData = [];
+            partnersData.forEach(function(partner, index) {
+                if (cityCoords[partner.city]) {
+                    seriesData.push({
+                        name: partner.name,
+                        value: cityCoords[partner.city],
+                        dataIndex: index
+                    });
+                }
+            });
+
+            option.series[0].data = seriesData;
+
+            // 使用配置项和数据显示图表
+            mapChart.setOption(option);
+            
+            // 添加点击事件
+            mapChart.on('click', function(params) {
+                if (params.componentType === 'series') {
+                    selectedIndex = params.dataIndex;
+                    fillForm(partnersData[selectedIndex]);
+                }
+            });
+            
+            // 更新统计数据
+            updateStatistics();
+        }
+
+        // 更新统计数据
+        function updateStatistics() {
+            document.getElementById('total-partners').textContent = partnersData.length;
+            
+            var renewedCount = partnersData.filter(p => p.status.includes('复购')).length;
+            var signedCount = partnersData.filter(p => p.status.includes('签单') && !p.status.includes('复购')).length;
+            var unsignedCount = partnersData.filter(p => p.status.includes('未签单')).length;
+            
+            document.getElementById('renewed-count').textContent = renewedCount;
+            document.getElementById('signed-count').textContent = signedCount;
+            document.getElementById('unsigned-count').textContent = unsignedCount;
+        }
+
+        // 填充表单
+        function fillForm(partner) {
+            document.getElementById('partnerName').value = partner.name;
+            document.getElementById('partnerCity').value = partner.city;
+            document.getElementById('partnerStatus').value = partner.status;
+            document.getElementById('partnerManager').value = partner.manager;
+            document.getElementById('partnerSolution').value = partner.solution;
+            document.getElementById('partnerPromotion').value = partner.promotion;
+            document.getElementById('partnerOpportunity').value = partner.opportunity;
+            document.getElementById('partnerVisit').value = partner.visit;
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('partnerName').value = '';
+            document.getElementById('partnerCity').value = '北京';
+            document.getElementById('partnerStatus').value = '复购';
+            document.getElementById('partnerManager').value = '李雄威';
+            document.getElementById('partnerSolution').value = '';
+            document.getElementById('partnerPromotion').value = '';
+            document.getElementById('partnerOpportunity').value = '';
+            document.getElementById('partnerVisit').value = '';
+            selectedIndex = -1;
+        }
+
+        // 添加伙伴
+        function addPartner() {
+            var name = document.getElementById('partnerName').value;
+            var city = document.getElementById('partnerCity').value;
+            
+            if (!name || !city) {
+                alert('伙伴名称和城市不能为空！');
+                return;
+            }
+            
+            var newPartner = {
+                name: name,
+                city: city,
+                status: document.getElementById('partnerStatus').value,
+                manager: document.getElementById('partnerManager').value,
+                solution: document.getElementById('partnerSolution').value,
+                promotion: document.getElementById('partnerPromotion').value,
+                opportunity: document.getElementById('partnerOpportunity').value,
+                visit: document.getElementById('partnerVisit').value
+            };
+            
+            partnersData.push(newPartner);
+            
+            // 如果新城市不在坐标映射中，提示用户
+            if (!cityCoords[city]) {
+                alert('注意：新添加的城市"' + city + '"没有预置坐标，将不会在地图上显示。');
+            }
+            
+            initMap();
+            resetForm();
+            alert('添加成功！');
+        }
+
+        // 更新伙伴
+        function updatePartner() {
+            if (selectedIndex === -1) {
+                alert('请先选择一个伙伴！');
+                return;
+            }
+            
+            var name = document.getElementById('partnerName').value;
+            var city = document.getElementById('partnerCity').value;
+            
+            if (!name || !city) {
+                alert('伙伴名称和城市不能为空！');
+                return;
+            }
+            
+            partnersData[selectedIndex] = {
+                name: name,
+                city: city,
+                status: document.getElementById('partnerStatus').value,
+                manager: document.getElementById('partnerManager').value,
+                solution: document.getElementById('partnerSolution').value,
+                promotion: document.getElementById('partnerPromotion').value,
+                opportunity: document.getElementById('partnerOpportunity').value,
+                visit: document.getElementById('partnerVisit').value
+            };
+            
+            initMap();
+            alert('更新成功！');
+        }
+
+        // 删除伙伴
+        function deletePartner() {
+            if (selectedIndex === -1) {
+                alert('请先选择一个伙伴！');
+                return;
+            }
+            
+            if (confirm('确定要删除伙伴"' + partnersData[selectedIndex].name + '"吗？')) {
+                partnersData.splice(selectedIndex, 1);
+                initMap();
+                resetForm();
+                alert('删除成功！');
+            }
+        }
+
+        // 地图缩放控制
+        function zoomIn() {
+            var option = mapChart.getOption();
+            if (!option.geo) return;
+            
+            if (!option.geo[0].zoom) option.geo[0].zoom = 1;
+            option.geo[0].zoom = (option.geo[0].zoom * 1.2).toFixed(2);
+            mapChart.setOption(option);
+        }
+
+        function zoomOut() {
+            var option = mapChart.getOption();
+            if (!option.geo) return;
+            
+            if (!option.geo[0].zoom) option.geo[0].zoom = 1;
+            option.geo[0].zoom = (option.geo[0].zoom / 1.2).toFixed(2);
+            mapChart.setOption(option);
+        }
+
+        function resetZoom() {
+            var option = mapChart.getOption();
+            if (!option.geo) return;
+            
+            option.geo[0].zoom = 1;
+            mapChart.setOption(option);
+        }
+
+        // 窗口大小变化时调整图表大小
+        window.addEventListener('resize', function() {
+            mapChart.resize();
+        });
+
+        // 初始化
+        window.onload = function() {
+            initMap();
+        };
+    </script>
+</body>
+</html>
